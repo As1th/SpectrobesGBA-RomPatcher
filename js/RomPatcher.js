@@ -548,19 +548,21 @@ function updateChecksums(file, startOffset, force){
 		window.setTimeout(function(){
 			el('crc32').innerHTML=padZeroes(crc32(file, startOffset), 4);
 			el('md5').innerHTML=padZeroes(md5(file, startOffset), 16);
-			if(el('crc32').innerHTML == 'dd88761c'){
-				el('input-file-patch').value = "0,0";
-				
-				fetchPatch(0,0);
-			
-			} else if(el('crc32').innerHTML == '84ee4776'){
-				el('input-file-patch').value = "0,1";
-				
-				fetchPatch(0,1);
-			} else 
-			{
-				
-				
+			// auto-select the custom patch whose source crc matches this ROM
+			if(isCustomPatcherEnabled()){
+				var romCrc=crc32(file, startOffset);
+				outer: for(var i=0; i<CUSTOM_PATCHER.length; i++){
+					var list=typeof CUSTOM_PATCHER[i].patches==='object'? CUSTOM_PATCHER[i].patches : [CUSTOM_PATCHER[i]];
+					for(var j=0; j<list.length; j++){
+						var crcs=typeof list[j].crc==='object'? list[j].crc : [list[j].crc];
+						if(crcs.indexOf(romCrc)!==-1){
+							var isZip=typeof CUSTOM_PATCHER[i].patches==='object';
+							el('input-file-patch').value=isZip? i+','+j : String(i);
+							fetchPatch(i, isZip? j : null);
+							break outer;
+						}
+					}
+				}
 			}
 			validateSource();
 			setTabApplyEnabled(true);
@@ -955,11 +957,12 @@ function setTabCreateEnabled(status){
 function setTabApplyEnabled(status){
 	setElementEnabled('input-file-rom', status);
 	/*setElementEnabled('input-file-patch', status);*/
-	if(romFile && status && (patch || isCustomPatcherEnabled())){
+	if(romFile && status && (patch || isCustomPatcherEnabled()) && el('crc32').className!=='invalid'){
 		setElementEnabled('button-apply', status);
-			setTabApplyEnabled(true);
 		el('button-apply').style.display = 'inline-block';
 	}else{
+		if(el('crc32').className==='invalid')
+			el('button-apply').style.display = 'none';
 		setElementEnabled('button-apply', false);
 	}
 }
