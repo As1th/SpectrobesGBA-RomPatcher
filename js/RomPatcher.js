@@ -99,6 +99,14 @@ function _(str){return (LOCALIZATION[AppSettings.langCode] && LOCALIZATION[AppSe
 
 
 
+/* download counter: the page sets DOWNLOAD_COUNTER to an Abacus /hit URL; pinged once per successful patch */
+function countDownload(){
+	if(typeof DOWNLOAD_COUNTER!=='string' || typeof window.fetch!=='function') return;
+	try{
+		fetch(DOWNLOAD_COUNTER, {cache:'no-store', credentials:'omit', referrerPolicy:'no-referrer'}).catch(function(){});
+	}catch(e){}
+}
+
 /* custom patcher */
 function isCustomPatcherEnabled(){
 	return typeof CUSTOM_PATCHER!=='undefined' && typeof CUSTOM_PATCHER==='object' && CUSTOM_PATCHER.length
@@ -764,7 +772,8 @@ function preparePatchedRom(originalRom, patchedRom, headerSize) {
 
 	setMessage('apply');
 	patchedRom.save();
-	
+	countDownload();
+
 
 	
 	//debug: create unheadered patch
