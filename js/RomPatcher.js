@@ -379,7 +379,7 @@ addEvent(window,'load',function(){
 				fetchPatch(selectedCustomPatchIndex, selectedCustomPatchCompressedIndex);
 			}
 		});
-		fetchPatch(0, 0);
+		// no fetch on page load: updateChecksums fetches only the patch matching the chosen ROM's crc
 	
 	}else{
 		setTabCreateEnabled(true);
@@ -557,6 +557,8 @@ function updateChecksums(file, startOffset, force){
 			el('crc32').innerHTML=padZeroes(crc32(file, startOffset), 4);
 			el('md5').innerHTML=padZeroes(md5(file, startOffset), 16);
 			// auto-select the custom patch whose source crc matches this ROM
+			// (reuse it if already unzipped; while a fetch runs, the button stays disabled until the unzip validates)
+			var fetching=false, matched=false;
 			if(isCustomPatcherEnabled()){
 				var romCrc=crc32(file, startOffset);
 				outer: for(var i=0; i<CUSTOM_PATCHER.length; i++){
@@ -566,14 +568,30 @@ function updateChecksums(file, startOffset, force){
 						if(crcs.indexOf(romCrc)!==-1){
 							var isZip=typeof CUSTOM_PATCHER[i].patches==='object';
 							el('input-file-patch').value=isZip? i+','+j : String(i);
-							fetchPatch(i, isZip? j : null);
+							matched=true;
+							if(list[j].fetchedFile){
+								parseCustomPatch(list[j]);
+							}else{
+								fetchPatch(i, isZip? j : null);
+								fetching=true;
+							}
 							break outer;
 						}
 					}
 				}
 			}
-			validateSource();
-			setTabApplyEnabled(true);
+			if(isCustomPatcherEnabled() && !matched){
+				// no patch for this ROM: nothing is fetched, so reject it here
+				patch=null;
+				el('crc32').className='invalid';
+				el('button-apply').style.display='none';
+				setMessage('apply', 'error_crc_input', 'error');
+				setTabApplyEnabled(false);
+				setElementEnabled('input-file-rom', true);
+			}else if(!fetching){
+				validateSource();
+				setTabApplyEnabled(true);
+			}
 		}, 30);
 
 		if(window.crypto&&window.crypto.subtle&&window.crypto.subtle.digest){
