@@ -132,6 +132,47 @@ function parseCustomPatch(customPatch){
 		validateSource();
 	}
 }	
+/* patch download with a progress bar in the apply message box */
+function _showDownloadProgress(loaded, total){
+	var box=el('message-apply');
+	var pct=total? Math.min(100, Math.floor(loaded*100/total)) : -1;
+	var mbLoaded=(loaded/1048576).toFixed(1);
+	if(box._dlKey===pct+'|'+(pct<0? mbLoaded : '')) return; // only redraw when the shown value changes
+	box._dlKey=pct+'|'+(pct<0? mbLoaded : '');
+	box.removeAttribute('data-localize');
+	box.className='message download';
+	box.style.display='inline-block';
+	box.innerHTML='<span class="loading"></span> '+_('downloading')+(pct>=0? ' '+pct+'%' : '')+
+		'<span class="dl-bar'+(pct<0? ' indeterminate' : '')+'"><span style="width:'+(pct<0? 100 : pct)+'%"></span></span>'+
+		'<small class="dl-size">'+mbLoaded+(total? ' / '+(total/1048576).toFixed(1) : '')+' MB</small>';
+}
+function _fetchWithProgress(uri){
+	el('message-apply')._dlKey=null;
+	_showDownloadProgress(0, 0);
+	return fetch(uri).then(function(response){
+		if(!response.ok)
+			throw new Error(' ('+response.status+')');
+		var total=parseInt(response.headers.get('Content-Length'), 10) || 0;
+		if(!response.body || typeof response.body.getReader!=='function')
+			return response.arrayBuffer();
+		var reader=response.body.getReader(), chunks=[], loaded=0;
+		_showDownloadProgress(0, total);
+		return (function pump(){
+			return reader.read().then(function(r){
+				if(r.done){
+					var out=new Uint8Array(loaded), offset=0;
+					for(var i=0; i<chunks.length; i++){ out.set(chunks[i], offset); offset+=chunks[i].length; }
+					return out.buffer;
+				}
+				chunks.push(r.value);
+				loaded+=r.value.length;
+				_showDownloadProgress(loaded, loaded>total? 0 : total);
+				return pump();
+			});
+		})();
+	});
+}
+
 function fetchPatch(customPatchIndex, compressedFileIndex){
 	var customPatch=CUSTOM_PATCHER[customPatchIndex];
 
@@ -143,8 +184,7 @@ function fetchPatch(customPatchIndex, compressedFileIndex){
 	//console.log(patchURI);
 
 	if(typeof window.fetch==='function'){
-		fetch(uri)
-			.then(result => result.arrayBuffer()) // Gets the response and returns it as a blob
+		_fetchWithProgress(uri)
 			.then(arrayBuffer => {
 				patchFile=CUSTOM_PATCHER[customPatchIndex].fetchedFile=new MarcFile(arrayBuffer);
 				patchFile.fileName=customPatch.file.replace(/^.*[\/\\]/g,'');
@@ -163,6 +203,8 @@ function fetchPatch(customPatchIndex, compressedFileIndex){
 		var xhr=new XMLHttpRequest();
 		xhr.open('GET', uri, true);
 		xhr.responseType='arraybuffer';
+		_showDownloadProgress(0, 0);
+		xhr.onprogress=function(evt){ _showDownloadProgress(evt.loaded, evt.lengthComputable? evt.total : 0); };
 
 		xhr.onload=function(evt){
 			if(this.status===200){
