@@ -168,6 +168,16 @@ hr{border:none;border-top:1px dotted #bbb;margin:15px 0}
   align-items: center;
 }
 
+/* advanced: bottom-left toggle that reveals the direct patch download */
+#advanced{margin-top:14px;text-align:left;font-size:13px}
+button.advanced-toggle{background:none !important;border:none;box-shadow:none;padding:2px 4px;margin:0;color:#5b6b80;font:inherit;font-weight:700;cursor:pointer;min-width:0;width:auto;height:auto;text-transform:none}
+button.advanced-toggle:hover{color:#3c3c3c;background:none}
+.advanced-arrow{display:inline-block;transition:transform .15s}
+.advanced-toggle.open .advanced-arrow{transform:rotate(90deg)}
+#advanced-panel{padding:6px 0 0 20px}
+#patch-direct{color:#2f6fc4;font-weight:700;cursor:pointer}
+#patch-direct-info{opacity:.7}
+
 
 
 /* forms */

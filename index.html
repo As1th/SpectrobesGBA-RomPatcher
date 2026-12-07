@@ -121,7 +121,9 @@ GBA Game by <a href="https://twitter.com/AsithDevs">Asith</a>
 			<div class="leftcol text-right"><label for="input-file-patch" data-localize="patch_file">SpectrobesGBA Version:</label></div>
 			<div class="rightcol">
 
-				<input type="file" id="input-file-patch" accept=".ips,.ups,.bps,.aps,.rup,.ppf,.mod,.xdelta,.vcdiff,.zip"/>
+				<!-- a dropdown from the start (RomPatcher.js rebuilds it on window load, which waits for every image): no Choose File button flash -->
+				<select id="input-file-patch" disabled></select>
+				<script>(function(s){for(var i=0;i<CUSTOM_PATCHER.length;i++){var l=CUSTOM_PATCHER[i].patches||[CUSTOM_PATCHER[i]];for(var j=0;j<l.length;j++){var o=document.createElement('option');o.textContent=l[j].name||l[j].file;s.appendChild(o);}}})(document.getElementById('input-file-patch'));</script>
 			
 
 			</div>
@@ -141,6 +143,26 @@ GBA Game by <a href="https://twitter.com/AsithDevs">Asith</a>
 			<span id="message-apply" class="message"></span>
 						<button id="button-apply" data-localize="apply_patch" class="disabled" disabled onclick="clickDownload()">Apply patch</button>
 		</div>
+		<!-- advanced: direct download of the FR 1.0 patch (the first CUSTOM_PATCHER entry), counted like a patched ROM -->
+		<div id="advanced">
+			<button type="button" id="advanced-toggle" class="advanced-toggle" aria-expanded="false" aria-controls="advanced-panel"><span class="advanced-arrow">&#9656;</span> Advanced</button>
+			<div id="advanced-panel" hidden>
+				<a id="patch-direct" download>Just give me the patch file</a> <small id="patch-direct-info"></small>
+			</div>
+		</div>
+		<script>(function(){
+			var toggle=document.getElementById('advanced-toggle'), panel=document.getElementById('advanced-panel'), link=document.getElementById('patch-direct');
+			var p=CUSTOM_PATCHER[0];
+			link.href=p.file;
+			document.getElementById('patch-direct-info').textContent='('+p.file.replace(/^.*\//,'')+', for FireRed 1.0)';
+			toggle.onclick=function(){
+				var open=panel.hidden;
+				panel.hidden=!open;
+				toggle.setAttribute('aria-expanded', String(open));
+				toggle.className='advanced-toggle'+(open? ' open' : '');
+			};
+			link.onclick=function(){ if(typeof countDownload==='function') countDownload(); };
+		})();</script>
 	</div>
 <script>
 function clickDownload()
